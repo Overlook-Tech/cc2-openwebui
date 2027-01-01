@@ -149,7 +149,9 @@ impl PrinterManager {
                 loop {
                     let raw = *raw_rx.borrow();
                     let ws = *ws_rx.borrow();
-                    let new_connected = raw && ws;
+                    // WebSocket MQTT carries printer status and control RPCs.
+                    // Raw MQTT is tracked separately and must not gate availability.
+                    let new_connected = ws;
                     {
                         let mut s = state.write().await;
                         s.connected = new_connected;
@@ -165,8 +167,7 @@ impl PrinterManager {
                     let reconnect = !was_connected && new_connected;
                     was_connected = new_connected;
                     state_changed_tx.send(()).ok();
-                    // re-seed immediately: clear_on_disconnect sets machine=-1;
-                    // WS only re-fetches on its own reconnect, not on raw-only reconnect
+                    // Re-seed machine status after reconnecting the primary transport.
                     if reconnect {
                         let id = rpc_id_watcher.fetch_add(1, Ordering::SeqCst);
                         ws_cmd_tx_watcher.send(Command { id, method: METHOD_GET_FULL_STATUS, params: None }).ok();

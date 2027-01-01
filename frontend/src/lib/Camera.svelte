@@ -30,9 +30,11 @@
   $: cameraConnected = $printer.camera_connected;
   $: detEnabled = $detection.enabled;
 
-  // server-relative path avoids LAN mismatch
-  $: streamUrl = connected ? '/api/camera/stream' : '';
-  $: if (connected) imgError = false;
+  // The camera proxy can remain healthy independently of printer control.
+  // Use a server-relative path to avoid LAN mismatches.
+  $: streamAvailable = connected || cameraConnected;
+  $: streamUrl = streamAvailable ? '/api/camera/stream' : '';
+  $: if (streamAvailable) imgError = false;
 
   let pollTimer: number;
 
@@ -86,7 +88,7 @@
     if (reconnectTimer !== null) return;
     reconnectTimer = window.setTimeout(() => {
       reconnectTimer = null;
-      if (connected) imgError = false;
+      if (streamAvailable) imgError = false;
     }, 3000);
   }
 
@@ -227,12 +229,12 @@
 
   $: if (canvasReady) redraw();
 
-  $: statusLabel = !connected
+  $: statusLabel = !streamAvailable
     ? null
-    : cameraConnected
-      ? 'Live'
-      : imgError
-        ? 'Offline'
+    : imgError
+      ? 'Reconnecting'
+      : cameraConnected
+        ? 'Live'
         : 'Reconnecting';
 
   $: statusClass = statusLabel === 'Live'
@@ -273,7 +275,7 @@
 
   {#if !collapsed}
     <div class="cam-wrap" bind:this={camWrap}>
-      {#if connected && streamUrl && !imgError}
+      {#if streamUrl && !imgError}
         <img
           bind:this={imgEl}
           src={streamUrl}
@@ -298,7 +300,7 @@
         {/if}
       {:else}
         <div class="placeholder">
-          {#if !connected}
+          {#if !streamAvailable}
             <img src={offlineImg} alt="Printer offline" class="offline-img" />
           {:else}
             <span class="placeholder-icon"><CameraIcon size={32} strokeWidth={1.7} /></span>
