@@ -117,7 +117,7 @@ pub struct PrinterState {
     pub full: FullStatus,
     pub device_info: Option<DeviceInfo>,
     pub printer_ip: String,
-    /// raw+ws connected
+    /// Primary WebSocket MQTT connected; raw MQTT is tracked separately.
     pub connected: bool,
     pub connected_raw: bool,
     pub connected_ws: bool,
